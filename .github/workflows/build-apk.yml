@@ -30,8 +30,8 @@ steps:
       mkdir -p app/src/main/assets
       mkdir -p app/src/main/res/drawable
 
-      cp MainActivity.kt app/src/main/java/com/tank300/launcher/MainActivity.kt
-      cp tank300_launcher.html app/src/main/assets/tank300_launcher.html
+      cp *.kt app/src/main/java/com/tank300/launcher/MainActivity.kt
+      cp *.html app/src/main/assets/tank300_launcher.html
 
       cat << 'EOF' > gradle.properties
       org.gradle.jvmargs=-Xmx2048m
