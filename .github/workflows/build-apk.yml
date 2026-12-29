@@ -32,6 +32,11 @@ jobs:
           cp MainActivity.kt app/src/main/java/com/tank300/launcher/MainActivity.kt
           cp tank300_launcher.html app/src/main/assets/tank300_launcher.html
 
+          cat << 'EOF' > gradle.properties
+          android.useAndroidX=true
+          android.enableJetifier=true
+          EOF
+
           cat << 'EOF' > settings.gradle
           pluginManagement {
               repositories {
