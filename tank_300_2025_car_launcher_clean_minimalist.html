@@ -1,0 +1,2095 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tank 300 (2025) Car Launcher — Clean Minimalist</title>
+  <style>
+    /* =====================================================================
+       1. DESIGN TOKENS & THEME VARIABLES
+       ===================================================================== */
+    :root {
+      --bg-base: #090d14;
+      --bg-elevated: rgba(17, 24, 39, 0.72);
+      --bg-panel: rgba(15, 22, 34, 0.92);
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --border-subtle: rgba(255, 255, 255, 0.12);
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.24);
+      --dock-bg: rgba(15, 23, 42, 0.68);
+      --util-bg: rgba(255, 255, 255, 0.10);
+      --shadow-text: 0 2px 14px rgba(0, 0, 0, 0.65);
+    }
+
+    [data-theme="light"] {
+      --bg-base: #eef2f6;
+      --bg-elevated: rgba(255, 255, 255, 0.78);
+      --bg-panel: rgba(255, 255, 255, 0.95);
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border-subtle: rgba(15, 23, 42, 0.12);
+      --dock-bg: rgba(255, 255, 255, 0.76);
+      --util-bg: rgba(15, 23, 42, 0.08);
+      --shadow-text: 0 1px 10px rgba(255, 255, 255, 0.9);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+      background: #04060a;
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 16px;
+      overflow-x: hidden;
+      user-select: none;
+    }
+
+    /* Auto Full-Screen Mode when running inside CarlinKit Android APK */
+    body.android-mode {
+      padding: 0;
+      gap: 0;
+      background: #000000;
+      overflow: hidden;
+    }
+
+    body.android-mode #screenViewport {
+      width: 100vw;
+      height: 100vh;
+      max-width: none;
+      aspect-ratio: auto;
+      border-radius: 0;
+      border: none;
+      box-shadow: none;
+    }
+
+    body.android-mode .sim-bar {
+      display: none !important;
+    }
+
+    .app-icon-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: inherit;
+      display: block;
+    }
+
+    /* =====================================================================
+       2. 8:3 ULTRA-WIDE HEAD-UNIT FRAME (1920 x 720 PROPORTION)
+       ===================================================================== */
+    #screenViewport {
+      position: relative;
+      width: min(100%, 1160px);
+      aspect-ratio: 8 / 3;
+      background: var(--bg-base);
+      border-radius: 22px;
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.72);
+      overflow: hidden;
+      transition: background 0.45s ease, color 0.35s ease;
+    }
+
+    /* =====================================================================
+       3. CENTER VISUAL LAYERS (FEATHERED LIVE MAP / AMBIENT / PHOTO)
+       ===================================================================== */
+    .ambient-bg {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 44%, var(--accent-glow) 0%, transparent 56%);
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+      z-index: 1;
+    }
+
+    .map-stage {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+    }
+
+    .map-stage.hidden {
+      opacity: 0;
+    }
+
+    #liveMapCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Feathered Edge Vignette: Smoothly blends map edges into background */
+    .map-feather-mask {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 46% 52% at 50% 46%, transparent 38%, var(--bg-base) 92%),
+        linear-gradient(90deg, var(--bg-base) 0%, transparent 24%, transparent 76%, var(--bg-base) 100%),
+        linear-gradient(180deg, var(--bg-base) 0%, transparent 18%, transparent 72%, var(--bg-base) 100%);
+      pointer-events: none;
+      transition: background 0.45s ease;
+    }
+
+    /* Navigation Puck in the Center of the Map */
+    .nav-puck {
+      position: absolute;
+      left: 50%;
+      top: 46%;
+      transform: translate(-50%, -50%);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 22px var(--accent-glow);
+    }
+
+    .nav-puck-core {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2.5px solid #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    .nav-puck-core svg {
+      width: 10px;
+      height: 10px;
+      fill: #ffffff;
+      transform: translateY(-0.5px);
+    }
+
+    /* Custom Car Photo Layer (Optional via Settings) */
+    .photo-stage {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding-bottom: 52px;
+      pointer-events: none;
+    }
+
+    .photo-stage.active {
+      display: flex;
+    }
+
+    #customCarImg {
+      max-height: 62%;
+      max-width: 48%;
+      object-fit: contain;
+      filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.5));
+      transition: transform 0.2s ease;
+    }
+
+    /* =====================================================================
+       4. HUD OVERLAY (CLOCK, WEATHER, COMPASS, GPS SPEED)
+       ===================================================================== */
+    .hud-layer {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      height: 100%;
+      padding: 20px 28px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    /* Left Column: Clock + Date + Weather + PM 2.5 */
+    .hud-left {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      text-shadow: var(--shadow-text);
+    }
+
+    .clock-time {
+      font-size: clamp(32px, 4.4vw, 54px);
+      font-weight: 300;
+      letter-spacing: -1.5px;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .clock-date {
+      font-size: clamp(11px, 1.1vw, 13.5px);
+      color: var(--text-secondary);
+      margin-top: -2px;
+    }
+
+    .weather-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .weather-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: clamp(11.5px, 1.15vw, 14px);
+      color: var(--text-secondary);
+    }
+
+    .weather-row strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .aqi-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+      flex-shrink: 0;
+    }
+
+    /* Center Top: Minimalist Compass Tape */
+    .compass-wrap {
+      position: relative;
+      width: clamp(180px, 24vw, 280px);
+      height: 28px;
+      overflow: hidden;
+      mask-image: linear-gradient(90deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+      -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 22%, #000 78%, transparent 100%);
+      margin-top: 4px;
+    }
+
+    .compass-track {
+      position: absolute;
+      top: 6px;
+      left: 0;
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+      will-change: transform;
+    }
+
+    .compass-tick {
+      width: 24px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+      text-shadow: var(--shadow-text);
+    }
+
+    .compass-tick.major {
+      color: var(--text-primary);
+      font-size: 12px;
+    }
+
+    .compass-needle {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 4px solid transparent;
+      border-right: 4px solid transparent;
+      border-top: 5px solid var(--accent);
+    }
+
+    /* Right Column: GPS Speed + Trip Stats */
+    .hud-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      text-align: right;
+      text-shadow: var(--shadow-text);
+    }
+
+    .speed-value {
+      font-size: clamp(38px, 5vw, 62px);
+      font-weight: 300;
+      line-height: 0.95;
+      letter-spacing: -2px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    .speed-unit {
+      font-size: clamp(10.5px, 1vw, 12.5px);
+      color: var(--text-secondary);
+      letter-spacing: 0.8px;
+      margin-top: 2px;
+    }
+
+    .trip-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: 12px;
+      font-size: clamp(11px, 1.1vw, 13.5px);
+      color: var(--text-secondary);
+    }
+
+    .trip-stack strong {
+      color: var(--text-primary);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* =====================================================================
+       5. SLIM MINIMALIST BOTTOM DOCK (SQUIRCLE ICONS + AUTO-HIDE MEDIA)
+       ===================================================================== */
+    .dock-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .dock-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      background: var(--dock-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+    }
+
+    .squircle-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      cursor: pointer;
+      transition: transform 0.15s ease, filter 0.15s ease;
+      overflow: hidden;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .squircle-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .squircle-btn:active {
+      transform: scale(0.92);
+    }
+
+    .squircle-btn.util {
+      background: var(--util-bg);
+      color: var(--text-primary);
+    }
+
+    /* Center Media Pill: Completely hidden/empty when no media is playing */
+    .media-pill {
+      flex: 1;
+      max-width: 390px;
+      height: 52px;
+      padding: 0 12px;
+      background: var(--dock-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .media-pill.empty {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+    }
+
+    .media-badge {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: #ef4444;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .media-badge svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    .media-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .media-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .media-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .media-controls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .media-ctrl-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .media-ctrl-btn:hover {
+      background: var(--util-bg);
+    }
+
+    .media-ctrl-btn svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    /* =====================================================================
+       6. MODALS (APP DRAWER, SLOT PICKER, SPLIT PICKER, SETTINGS, NIGHT CLOCK)
+       ===================================================================== */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      background: rgba(0, 0, 0, 0.56);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: min(92%, 580px);
+      max-height: 88%;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      color: var(--text-primary);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      border: none;
+      background: var(--util-bg);
+      color: var(--text-primary);
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border-subtle);
+      background: var(--util-bg);
+      color: var(--text-primary);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .app-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+      gap: 12px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .app-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      cursor: pointer;
+      padding: 6px 4px;
+      border-radius: 12px;
+    }
+
+    .app-tile:hover {
+      background: var(--util-bg);
+    }
+
+    .app-tile-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      overflow: hidden;
+    }
+
+    .app-tile-icon svg {
+      width: 24px;
+      height: 24px;
+    }
+
+    .app-tile-name {
+      font-size: 11px;
+      color: var(--text-secondary);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 74px;
+    }
+
+    /* Split Screen Picker */
+    .split-picker-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .split-col-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+
+    .split-select {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--util-bg);
+      color: var(--text-primary);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .split-select option {
+      background: #0f172a;
+      color: #f8fafc;
+    }
+
+    .ratio-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .pill-choice {
+      flex: 1;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--util-bg);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+
+    .pill-choice.active {
+      background: var(--accent);
+      color: #04101a;
+      font-weight: 600;
+      border-color: transparent;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent);
+      color: #04101a;
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+
+    /* Settings Slide-Over Panel */
+    .settings-panel {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      bottom: 12px;
+      width: 280px;
+      z-index: 45;
+      background: var(--bg-panel);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      transform: translateX(310px);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .settings-panel.open {
+      transform: translateX(0);
+    }
+
+    .setting-section {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .setting-label {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .swatch-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+
+    .swatch.active {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    .upload-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px dashed var(--border-subtle);
+      background: var(--util-bg);
+      color: var(--text-primary);
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* =====================================================================
+       7. 100% EDGE-TO-EDGE FULL SPLIT SCREEN + FLOATING ASSISTIVE BALL
+       ===================================================================== */
+    #fullSplitScreen {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      background: #000000;
+      display: none;
+    }
+
+    #fullSplitScreen.active {
+      display: flex;
+    }
+
+    .split-pane {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .split-divider {
+      width: 3px;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.16);
+      flex-shrink: 0;
+    }
+
+    .split-pane-badge {
+      width: 58px;
+      height: 58px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .split-pane-badge svg {
+      width: 30px;
+      height: 30px;
+    }
+
+    .split-pane-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+
+    .split-pane-sub {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    /* Draggable Floating Ball (Assistive Touch) */
+    #floatingBall {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      z-index: 60;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+
+    #floatingBall:active {
+      cursor: grabbing;
+    }
+
+    .floating-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.85);
+    }
+
+    #floatingMenu {
+      position: absolute;
+      top: 68px;
+      right: 18px;
+      z-index: 61;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 155px;
+    }
+
+    #floatingMenu.open {
+      display: flex;
+    }
+
+    .float-menu-btn {
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: #f8fafc;
+      font-size: 12.5px;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .float-menu-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    /* =====================================================================
+       8. NIGHT CLOCK OVERLAY & TOAST
+       ===================================================================== */
+    #nightClockOverlay {
+      position: absolute;
+      inset: 0;
+      z-index: 70;
+      background: #020305;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    #nightClockOverlay.open {
+      display: flex;
+    }
+
+    .night-time {
+      font-size: clamp(54px, 8vw, 96px);
+      font-weight: 200;
+      color: rgba(248, 250, 252, 0.72);
+      letter-spacing: -2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .night-speed {
+      font-size: 18px;
+      color: rgba(148, 163, 184, 0.65);
+    }
+
+    #toastMsg {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      z-index: 80;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+      font-size: 12px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    #toastMsg.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* =====================================================================
+       9. BROWSER PREVIEW SIMULATOR BAR (AUTO-HIDDEN ON ANDROID APK)
+       ===================================================================== */
+    .sim-bar {
+      width: min(100%, 1160px);
+      background: #0f172a;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .sim-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sim-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #f8fafc;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .sim-btn.active {
+      background: #38bdf8;
+      color: #04101a;
+      font-weight: 600;
+      border-color: transparent;
+    }
+
+    .sim-slider {
+      width: 110px;
+      accent-color: #38bdf8;
+    }
+  </style>
+</head>
+<body>
+  <!-- ===================================================================
+       HEAD-UNIT 8:3 VIEWPORT (1920 x 720)
+       =================================================================== -->
+  <div id="screenViewport" data-theme="dark">
+    <div class="ambient-bg" id="ambientBg"></div>
+
+    <!-- Center Live Map with Feathered Edges -->
+    <div class="map-stage" id="mapStage">
+      <canvas id="liveMapCanvas"></canvas>
+      <div class="map-feather-mask"></div>
+      <div class="nav-puck">
+        <div class="nav-puck-core">
+          <svg viewBox="0 0 24 24"><path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Optional Custom Car Photo -->
+    <div class="photo-stage" id="photoStage">
+      <img id="customCarImg" alt="Tank 300" />
+    </div>
+
+    <!-- Main HUD Overlay -->
+    <div class="hud-layer">
+      <div class="hud-top">
+        <!-- Left: Clock + Weather + PM 2.5 -->
+        <div class="hud-left">
+          <div class="clock-time" id="clockTime">20:16</div>
+          <div class="clock-date" id="clockDate">วันอังคาร 29 ธันวาคม</div>
+          <div class="weather-stack">
+            <div class="weather-row">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="M20 12h2"/><path d="m19.07 4.93-1.41 1.41"/><path d="M15.947 12.65a4 4 0 0 0-5.925-4.128"/><path d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/></svg>
+              <span><strong id="weatherTemp">29°</strong> <span id="weatherDesc">เมฆบางส่วน</span></span>
+            </div>
+            <div class="weather-row">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+              <span><strong id="weatherRain">10%</strong> โอกาสฝน</span>
+            </div>
+            <div class="weather-row">
+              <span id="aqiDot" class="aqi-dot"></span>
+              <span><strong id="weatherPm25">16</strong> PM 2.5</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Center Top: Compass Tape -->
+        <div class="compass-wrap">
+          <div class="compass-needle"></div>
+          <div class="compass-track" id="compassTrack"></div>
+        </div>
+
+        <!-- Right: GPS Speed + Trip Stats -->
+        <div class="hud-right">
+          <div class="speed-value" id="speedValue">0</div>
+          <div class="speed-unit">km/h</div>
+          <div class="trip-stack">
+            <div>เฉลี่ย <strong id="avgSpeedVal">48</strong> กม./ชม.</div>
+            <div><strong id="tripTimeVal">26</strong> นาที</div>
+            <div><strong id="tripDistVal">22.4</strong> กม.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Slim Dock -->
+      <div class="dock-row">
+        <!-- Left 4 Squircle App Shortcuts (Long-press / Right-click to swap) -->
+        <div class="dock-group" id="dockShortcuts"></div>
+
+        <!-- Center Media Pill (Completely empty when nothing is playing) -->
+        <div class="media-pill empty" id="mediaPill">
+          <div class="media-badge" id="mediaBadge">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.6 3.2A2.9 2.9 0 0 1 21.6 5.2C22 7 22 12 22 12s0 5-.4 6.8a2.9 2.9 0 0 1-2 2C17.8 21.2 12 21.2 12 21.2s-5.8 0-7.6-.4a2.9 2.9 0 0 1-2-2C2 17 2 12 2 12s0-5 .4-6.8a2.9 2.9 0 0 1 2-2C6.2 2.8 12 2.8 12 2.8s5.8 0 7.6.4zM10 8.5v7l6-3.5-6-3.5z"/></svg>
+          </div>
+          <div class="media-info">
+            <div class="media-title" id="mediaTitle"></div>
+            <div class="media-sub" id="mediaSub"></div>
+          </div>
+          <div class="media-controls">
+            <button class="media-ctrl-btn" onclick="prevMedia()" title="ก่อนหน้า">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+            </button>
+            <button class="media-ctrl-btn" id="playPauseBtn" onclick="togglePlayMedia()" title="เล่น/หยุด">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+            </button>
+            <button class="media-ctrl-btn" onclick="nextMedia()" title="ถัดไป">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+            </button>
+            <button class="media-ctrl-btn" onclick="closeMedia()" title="ปิดสื่อ">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right 4 Utility Buttons: App Drawer / Split Screen / Night Clock / Settings -->
+        <div class="dock-group">
+          <button class="squircle-btn util" onclick="openAppDrawer()" title="แอปทั้งหมด">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z"/></svg>
+          </button>
+          <button class="squircle-btn util" onclick="openSplitPicker()" title="แบ่ง 2 หน้าจอ">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+          </button>
+          <button class="squircle-btn util" onclick="openNightClock()" title="พักจอ">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+          <button class="squircle-btn util" onclick="toggleSettings()" title="ตั้งค่าหน้าจอ">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- App Drawer Modal -->
+    <div class="modal-backdrop" id="appDrawerModal" onclick="if(event.target===this) closeAppDrawer()">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-title">แอปพลิเคชันทั้งหมด</div>
+          <button class="close-btn" onclick="closeAppDrawer()">×</button>
+        </div>
+        <input class="search-input" id="appSearchInput" type="text" placeholder="ค้นหาแอป..." oninput="renderAppDrawer()" />
+        <div class="app-grid" id="appDrawerGrid"></div>
+      </div>
+    </div>
+
+    <!-- Dock Slot Picker Modal -->
+    <div class="modal-backdrop" id="slotPickerModal" onclick="if(event.target===this) closeSlotPicker()">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-title" id="slotPickerTitle">เปลี่ยนแอปปุ่มลัด</div>
+          <button class="close-btn" onclick="closeSlotPicker()">×</button>
+        </div>
+        <div class="app-grid" id="slotPickerGrid"></div>
+      </div>
+    </div>
+
+    <!-- Split Screen Picker Modal -->
+    <div class="modal-backdrop" id="splitPickerModal" onclick="if(event.target===this) closeSplitPicker()">
+      <div class="modal-card">
+        <div class="modal-header">
+          <div class="modal-title">แบ่ง 2 หน้าจอเต็มพื้นที่ 100%</div>
+          <button class="close-btn" onclick="closeSplitPicker()">×</button>
+        </div>
+        <div class="split-picker-grid">
+          <div>
+            <div class="split-col-label">หน้าจอฝั่งซ้าย</div>
+            <select class="split-select" id="splitLeftSelect"></select>
+          </div>
+          <div>
+            <div class="split-col-label">หน้าจอฝั่งขวา</div>
+            <select class="split-select" id="splitRightSelect"></select>
+          </div>
+        </div>
+        <div>
+          <div class="split-col-label">สัดส่วนหน้าจอ (สำหรับตัวอย่างจำลอง)</div>
+          <div class="ratio-row">
+            <button class="pill-choice active" id="ratio50Btn" onclick="setSplitRatio('50')">50 : 50</button>
+            <button class="pill-choice" id="ratio60Btn" onclick="setSplitRatio('60')">60 : 40</button>
+          </div>
+        </div>
+        <button class="primary-btn" onclick="launchFullSplitScreen()">เปิดแบ่งจอเต็มพื้นที่ 100%</button>
+      </div>
+    </div>
+
+    <!-- Settings Slide-Over Panel -->
+    <div class="settings-panel" id="settingsPanel">
+      <div class="modal-header">
+        <div class="modal-title">ตั้งค่าหน้าจอ</div>
+        <button class="close-btn" onclick="toggleSettings(false)">×</button>
+      </div>
+
+      <div class="setting-section">
+        <div class="setting-label">โทนสีหน้าจอ (รองรับอุโมงค์อัตโนมัติ)</div>
+        <div class="ratio-row">
+          <button class="pill-choice active" id="themeDarkBtn" onclick="setThemeMode('dark')">มืด</button>
+          <button class="pill-choice" id="themeLightBtn" onclick="setThemeMode('light')">สว่าง</button>
+        </div>
+      </div>
+
+      <div class="setting-section">
+        <div class="setting-label">ภาพพื้นหลังตรงกลางจอ</div>
+        <div class="ratio-row">
+          <button class="pill-choice active" id="visMapBtn" onclick="setCenterVisual('map')">แผนที่ฟุ้ง</button>
+          <button class="pill-choice" id="visCleanBtn" onclick="setCenterVisual('clean')">คลีน</button>
+          <button class="pill-choice" id="visPhotoBtn" onclick="setCenterVisual('photo')">รูปรถ</button>
+        </div>
+      </div>
+
+      <div class="setting-section" id="photoUploadSection" style="display:none;">
+        <div class="setting-label">อัปโหลดรูปรถ Tank 300 (PNG/JPG)</div>
+        <label class="upload-btn">
+          เลือกรูปจากเครื่อง
+          <input type="file" accept="image/*" style="display:none;" onchange="handlePhotoUpload(event)" />
+        </label>
+        <input type="range" min="60" max="140" value="100" oninput="updatePhotoScale(this.value)" />
+      </div>
+
+      <div class="setting-section">
+        <div class="setting-label">สีไฮไลต์ / แสงบรรยากาศ</div>
+        <div class="swatch-row" id="accentSwatches"></div>
+      </div>
+    </div>
+
+    <!-- 100% Edge-to-Edge Full Split Screen (Preview Mode) -->
+    <div id="fullSplitScreen">
+      <div class="split-pane" id="splitPaneLeft"></div>
+      <div class="split-divider"></div>
+      <div class="split-pane" id="splitPaneRight"></div>
+
+      <!-- Draggable Floating Ball (Assistive Touch) -->
+      <div id="floatingBall" title="ลากย้ายตำแหน่ง หรือแตะเพื่อเปิดเมนู">
+        <div class="floating-dot"></div>
+      </div>
+      <div id="floatingMenu">
+        <button class="float-menu-btn" onclick="exitFullSplitScreen()">กลับหน้าหลัก (Home)</button>
+        <button class="float-menu-btn" onclick="swapSplitPanes()">สลับซ้าย ↔ ขวา</button>
+        <button class="float-menu-btn" onclick="toggleSplitRatio()">สลับสัดส่วน 50:50 / 60:40</button>
+        <button class="float-menu-btn" onclick="openSplitPickerFromFloat()">เปลี่ยนคู่แอป</button>
+      </div>
+    </div>
+
+    <!-- Night Clock Overlay -->
+    <div id="nightClockOverlay" onclick="closeNightClock()">
+      <div class="night-time" id="nightClockTime">20:16</div>
+      <div class="night-speed" id="nightClockSpeed">0 km/h · แตะเพื่อปลุกหน้าจอ</div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toastMsg"></div>
+  </div>
+
+  <!-- ===================================================================
+       SIMULATOR BAR (VISIBLE IN BROWSER PREVIEW ONLY; AUTO-HIDDEN IN APK)
+       =================================================================== -->
+  <div class="sim-bar">
+    <div class="sim-group">
+      <span>ความเร็ว GPS:</span>
+      <input class="sim-slider" id="speedSlider" type="range" min="0" max="140" value="0" oninput="setSimSpeed(this.value)" />
+      <span id="simSpeedLabel">0 km/h</span>
+      <button class="sim-btn" id="demoDriveBtn" onclick="toggleDemoDrive()">ขับจำลอง (Demo)</button>
+      <button class="sim-btn" id="tunnelBtn" onclick="toggleTunnelSim()">จำลองเข้าอุโมงค์</button>
+    </div>
+    <div class="sim-group">
+      <button class="sim-btn" onclick="setMediaState('song')">จำลองเล่นเพลง YT</button>
+      <button class="sim-btn" onclick="setMediaState('video')">จำลองดูคลิป YT</button>
+      <button class="sim-btn" onclick="closeMedia()">ปิดสื่อ (ว่างเปล่า)</button>
+    </div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       1. APPLICATION DATA & STATE
+       ===================================================================== */
+    const IS_ANDROID = typeof window.TankAndroid !== 'undefined';
+
+    let APPS = [
+      { id: 'maps',     name: 'Google Maps',  bg: '#0ea5e9', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>' },
+      { id: 'youtube',  name: 'YouTube',      bg: '#ef4444', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.6 3.2A2.9 2.9 0 0 1 21.6 5.2C22 7 22 12 22 12s0 5-.4 6.8a2.9 2.9 0 0 1-2 2C17.8 21.2 12 21.2 12 21.2s-5.8 0-7.6-.4a2.9 2.9 0 0 1-2-2C2 17 2 12 2 12s0-5 .4-6.8a2.9 2.9 0 0 1 2-2C6.2 2.8 12 2.8 12 2.8s5.8 0 7.6.4zM10 8.5v7l6-3.5-6-3.5z"/></svg>' },
+      { id: 'spotify',  name: 'Spotify',      bg: '#16a34a', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.6 14.4a.75.75 0 0 1-1 .25c-2.8-1.7-6.3-2.1-10.4-1.15a.75.75 0 1 1-.33-1.46c4.5-1.03 8.4-.58 11.5 1.32a.75.75 0 0 1 .23 1.04zm1.2-2.7a.9.9 0 0 1-1.24.3c-3.2-1.95-8.1-2.52-11.9-1.38a.9.9 0 1 1-.52-1.72c4.35-1.32 9.75-.68 13.38 1.56a.9.9 0 0 1 .28 1.24zm.1-2.8C14.1 8.65 7.8 8.44 4.1 9.56a1.1 1.1 0 1 1-.64-2.1c4.24-1.28 11.2-1.03 15.6 1.58a1.1 1.1 0 1 1-1.16 1.86z"/></svg>' },
+      { id: 'oem',      name: 'จอรถเดิม OEM', bg: '#334155', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>' },
+      { id: 'phone',    name: 'โทรศัพท์',     bg: '#22c55e', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2z"/></svg>' },
+      { id: 'ytmusic',  name: 'YT Music',     bg: '#dc2626', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><polygon points="10,8 16,12 10,16" fill="#0f172a"/></svg>' },
+      { id: 'netflix',  name: 'Netflix',      bg: '#b91c1c', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h3.2l5.6 11.4V3H18v18h-3.1L9.2 9.4V21H6V3z"/></svg>' },
+      { id: 'waze',     name: 'Waze',         bg: '#38bdf8', svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C7 3 3 6.8 3 11.5c0 2.5 1.2 4.7 3.2 6.2-.2 1.2-.8 2.3-.8 2.3s2.2-.3 3.7-1.1c.9.3 1.9.4 2.9.4 5 0 9-3.8 9-8.3S17 3 12 3z"/></svg>' }
+    ];
+
+    const PLAYLIST = [
+      { app: 'ytmusic', title: 'Midnight Drive — City Pop Mix', sub: 'YouTube Music · กำลังเล่น' },
+      { app: 'youtube', title: 'รีวิว GWM Tank 300 2025 ลุยทางไกลครบทุกโหมด', sub: 'YouTube · กำลังเล่นคลิป' },
+      { app: 'spotify', title: 'ซ่อนกลิ่น — Palmy', sub: 'Spotify · กำลังเล่น' }
+    ];
+
+    const ACCENTS = ['#38bdf8', '#22c55e', '#a855f7', '#f59e0b', '#f43f5e', '#e2e8f0'];
+
+    const state = {
+      speed: 0,
+      targetSpeed: 0,
+      heading: 90,
+      lat: 13.7465,
+      lon: 100.5347,
+      lastWeatherFetch: 0,
+      tripDist: 22.4,
+      mapX: 0,
+      mapY: 0,
+      demoDrive: false,
+      tunnelSim: false,
+      theme: 'dark',
+      centerVisual: 'map',
+      accent: '#38bdf8',
+      dockSlots: ['maps', 'youtube', 'spotify', 'oem'],
+      editingSlot: 0,
+      splitLeft: 'maps',
+      splitRight: 'youtube',
+      splitRatio: '50',
+      splitActive: false,
+      mediaActive: false,
+      mediaIndex: 0,
+      isPlaying: true
+    };
+
+    try {
+      const savedSlots = JSON.parse(localStorage.getItem('tank300_dock_slots_v1') || 'null');
+      if (Array.isArray(savedSlots) && savedSlots.length === 4) {
+        state.dockSlots = savedSlots;
+      }
+    } catch (e) {}
+
+    /* =====================================================================
+       2. CLOCK & COMPASS
+       ===================================================================== */
+    const THAI_DAYS = ['วันอาทิตย์', 'วันจันทร์', 'วันอังคาร', 'วันพุธ', 'วันพฤหัสบดี', 'วันศุกร์', 'วันเสาร์'];
+    const THAI_MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+
+    function updateClock() {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const timeStr = `${hh}:${mm}`;
+      document.getElementById('clockTime').textContent = timeStr;
+      document.getElementById('nightClockTime').textContent = timeStr;
+      document.getElementById('clockDate').textContent =
+        `${THAI_DAYS[now.getDay()]} ${now.getDate()} ${THAI_MONTHS[now.getMonth()]}`;
+    }
+
+    function initCompass() {
+      const track = document.getElementById('compassTrack');
+      const labels = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' };
+      let html = '';
+      for (let rep = 0; rep < 3; rep++) {
+        for (let deg = 0; deg < 360; deg += 15) {
+          const lbl = labels[deg] || '·';
+          const isMajor = Boolean(labels[deg]);
+          html += `<div class="compass-tick ${isMajor ? 'major' : ''}">${lbl}</div>`;
+        }
+      }
+      track.innerHTML = html;
+      updateCompass(state.heading);
+    }
+
+    function updateCompass(deg) {
+      const track = document.getElementById('compassTrack');
+      const wrap = track.parentElement;
+      const norm = ((deg % 360) + 360) % 360;
+      const pxPerDeg = 24 / 15;
+      const centerPx = (360 + norm) * pxPerDeg + 12;
+      const offset = (wrap.clientWidth / 2) - centerPx;
+      track.style.transform = `translateX(${offset}px)`;
+    }
+
+    /* =====================================================================
+       3. DOCK SHORTCUTS (LONG-PRESS ~500ms OR RIGHT-CLICK TO SWAP)
+       ===================================================================== */
+    function renderAppIconHTML(app) {
+      if (app.iconImg) {
+        return `<img class="app-icon-img" src="${app.iconImg}" alt="${app.name}" />`;
+      }
+      return app.svg || '';
+    }
+
+    function loadAndroidApps() {
+      if (!IS_ANDROID) return;
+      try {
+        const raw = window.TankAndroid.getInstalledApps();
+        const list = JSON.parse(raw || '[]');
+        if (Array.isArray(list) && list.length > 0) {
+          APPS = list.map((item) => ({
+            id: item.packageName,
+            packageName: item.packageName,
+            name: item.name,
+            bg: 'transparent',
+            iconImg: item.icon
+          })).sort((a, b) => a.name.localeCompare(b.name));
+
+          const validSaved = state.dockSlots.every((id) => APPS.some((a) => a.id === id));
+          if (!validSaved) {
+            const pick = (kw) => APPS.find((a) => a.name.toLowerCase().includes(kw) || a.id.toLowerCase().includes(kw));
+            const defaults = [
+              pick('maps') || APPS[0],
+              pick('youtube') || APPS[1] || APPS[0],
+              pick('spotify') || pick('music') || APPS[2] || APPS[0],
+              pick('car') || pick('oem') || APPS[3] || APPS[0]
+            ];
+            state.dockSlots = defaults.map((a) => a.id);
+          }
+          state.splitLeft = (APPS.find((a) => a.id.includes('maps')) || APPS[0]).id;
+          state.splitRight = (APPS.find((a) => a.id.includes('youtube')) || APPS[1] || APPS[0]).id;
+        }
+      } catch (e) {
+        console.error('loadAndroidApps error:', e);
+      }
+    }
+
+    function renderDockShortcuts() {
+      const wrap = document.getElementById('dockShortcuts');
+      wrap.innerHTML = '';
+      state.dockSlots.forEach((appId, idx) => {
+        const app = APPS.find((a) => a.id === appId) || APPS[0];
+        const btn = document.createElement('button');
+        btn.className = 'squircle-btn';
+        btn.style.background = app.bg;
+        btn.title = `${app.name} (กดค้างหรือคลิกขวาเพื่อเปลี่ยนแอป)`;
+        btn.innerHTML = renderAppIconHTML(app);
+
+        let pressTimer = null;
+        let longPressed = false;
+
+        btn.addEventListener('pointerdown', () => {
+          longPressed = false;
+          pressTimer = setTimeout(() => {
+            longPressed = true;
+            openSlotPicker(idx);
+          }, 500);
+        });
+
+        const clearPress = () => {
+          if (pressTimer) clearTimeout(pressTimer);
+        };
+
+        btn.addEventListener('pointerup', () => {
+          clearPress();
+          if (!longPressed) handleAppLaunch(app);
+        });
+        btn.addEventListener('pointerleave', clearPress);
+        btn.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          clearPress();
+          openSlotPicker(idx);
+        });
+
+        wrap.appendChild(btn);
+      });
+    }
+
+    function handleAppLaunch(app) {
+      if (IS_ANDROID && app.packageName) {
+        window.TankAndroid.launchApp(app.packageName);
+        return;
+      }
+      if (app.id === 'youtube') {
+        setMediaState('video');
+        showToast('เปิด YouTube · กำลังเล่นคลิป');
+      } else if (app.id === 'ytmusic' || app.id === 'spotify') {
+        setMediaState('song');
+        showToast(`เปิด ${app.name} · กำลังเล่นเพลง`);
+      } else {
+        showToast(`เปิดแอป ${app.name}`);
+      }
+    }
+
+    /* =====================================================================
+       4. MEDIA PILL (EMPTY BY DEFAULT WHEN NO MEDIA IS PLAYING)
+       ===================================================================== */
+    function renderMedia() {
+      const pill = document.getElementById('mediaPill');
+      if (!state.mediaActive) {
+        pill.classList.add('empty');
+        return;
+      }
+      const item = PLAYLIST[state.mediaIndex] || PLAYLIST[0];
+      pill.classList.remove('empty');
+      document.getElementById('mediaTitle').textContent = item.title;
+      document.getElementById('mediaSub').textContent = item.sub;
+
+      const badge = document.getElementById('mediaBadge');
+      badge.style.background = item.app === 'spotify' ? '#16a34a' : '#ef4444';
+
+      const playBtn = document.getElementById('playPauseBtn');
+      playBtn.innerHTML = state.isPlaying
+        ? '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>'
+        : '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+    }
+
+    function setMediaState(mode) {
+      state.mediaActive = true;
+      state.isPlaying = true;
+      state.mediaIndex = mode === 'video' ? 1 : 0;
+      renderMedia();
+    }
+
+    function closeMedia() {
+      state.mediaActive = false;
+      renderMedia();
+    }
+
+    function nextMedia() {
+      if (IS_ANDROID) {
+        window.TankAndroid.controlMedia('next');
+        return;
+      }
+      state.mediaActive = true;
+      state.mediaIndex = (state.mediaIndex + 1) % PLAYLIST.length;
+      state.isPlaying = true;
+      renderMedia();
+    }
+
+    function prevMedia() {
+      if (IS_ANDROID) {
+        window.TankAndroid.controlMedia('prev');
+        return;
+      }
+      state.mediaActive = true;
+      state.mediaIndex = (state.mediaIndex - 1 + PLAYLIST.length) % PLAYLIST.length;
+      state.isPlaying = true;
+      renderMedia();
+    }
+
+    function togglePlayMedia() {
+      if (IS_ANDROID) {
+        window.TankAndroid.controlMedia('play_pause');
+        return;
+      }
+      if (!state.mediaActive) return;
+      state.isPlaying = !state.isPlaying;
+      renderMedia();
+    }
+
+    /* =====================================================================
+       5. APP DRAWER & SLOT PICKER
+       ===================================================================== */
+    function openAppDrawer() {
+      document.getElementById('appSearchInput').value = '';
+      renderAppDrawer();
+      document.getElementById('appDrawerModal').classList.add('open');
+    }
+
+    function closeAppDrawer() {
+      document.getElementById('appDrawerModal').classList.remove('open');
+    }
+
+    function renderAppDrawer() {
+      const q = (document.getElementById('appSearchInput').value || '').trim().toLowerCase();
+      const list = APPS.filter((a) => a.name.toLowerCase().includes(q));
+      document.getElementById('appDrawerGrid').innerHTML = list.map((app) => `
+        <button class="app-tile" onclick="launchAppFromDrawer('${app.id}')">
+          <div class="app-tile-icon" style="background:${app.bg};">${renderAppIconHTML(app)}</div>
+          <div class="app-tile-name">${app.name}</div>
+        </button>
+      `).join('');
+    }
+
+    function launchAppFromDrawer(appId) {
+      const app = APPS.find((a) => a.id === appId);
+      closeAppDrawer();
+      if (app) handleAppLaunch(app);
+    }
+
+    function openSlotPicker(slotIdx) {
+      state.editingSlot = slotIdx;
+      document.getElementById('slotPickerTitle').textContent = `เปลี่ยนแอปช่องที่ ${slotIdx + 1}`;
+      document.getElementById('slotPickerGrid').innerHTML = APPS.map((app) => `
+        <button class="app-tile" onclick="assignDockSlot('${app.id}')">
+          <div class="app-tile-icon" style="background:${app.bg};">${renderAppIconHTML(app)}</div>
+          <div class="app-tile-name">${app.name}</div>
+        </button>
+      `).join('');
+      document.getElementById('slotPickerModal').classList.add('open');
+    }
+
+    function closeSlotPicker() {
+      document.getElementById('slotPickerModal').classList.remove('open');
+    }
+
+    function assignDockSlot(appId) {
+      state.dockSlots[state.editingSlot] = appId;
+      try {
+        localStorage.setItem('tank300_dock_slots_v1', JSON.stringify(state.dockSlots));
+      } catch (e) {}
+      renderDockShortcuts();
+      closeSlotPicker();
+      showToast('อัปเดตปุ่มลัดเรียบร้อย');
+    }
+
+    /* =====================================================================
+       6. FULL SPLIT SCREEN (100% EDGE-TO-EDGE) + FLOATING BALL
+       ===================================================================== */
+    function initSplitSelectors() {
+      const leftSel = document.getElementById('splitLeftSelect');
+      const rightSel = document.getElementById('splitRightSelect');
+      const opts = APPS.map((a) => `<option value="${a.id}">${a.name}</option>`).join('');
+      leftSel.innerHTML = opts;
+      rightSel.innerHTML = opts;
+      leftSel.value = state.splitLeft;
+      rightSel.value = state.splitRight;
+      leftSel.onchange = () => { state.splitLeft = leftSel.value; };
+      rightSel.onchange = () => { state.splitRight = rightSel.value; };
+    }
+
+    function openSplitPicker() {
+      initSplitSelectors();
+      document.getElementById('splitPickerModal').classList.add('open');
+    }
+
+    function closeSplitPicker() {
+      document.getElementById('splitPickerModal').classList.remove('open');
+    }
+
+    function setSplitRatio(ratio) {
+      state.splitRatio = ratio;
+      document.getElementById('ratio50Btn').classList.toggle('active', ratio === '50');
+      document.getElementById('ratio60Btn').classList.toggle('active', ratio === '60');
+      if (state.splitActive) renderFullSplitPanes();
+    }
+
+    function launchFullSplitScreen() {
+      closeSplitPicker();
+      if (IS_ANDROID) {
+        window.TankAndroid.launchSplitScreen(state.splitLeft, state.splitRight);
+        return;
+      }
+      state.splitActive = true;
+      renderFullSplitPanes();
+      document.getElementById('fullSplitScreen').classList.add('active');
+      document.getElementById('floatingMenu').classList.remove('open');
+    }
+
+    function renderFullSplitPanes() {
+      const leftApp = APPS.find((a) => a.id === state.splitLeft) || APPS[0];
+      const rightApp = APPS.find((a) => a.id === state.splitRight) || APPS[1];
+      const leftPane = document.getElementById('splitPaneLeft');
+      const rightPane = document.getElementById('splitPaneRight');
+
+      const leftPct = state.splitRatio === '60' ? '60%' : '50%';
+      const rightPct = state.splitRatio === '60' ? '40%' : '50%';
+      leftPane.style.width = leftPct;
+      rightPane.style.width = rightPct;
+
+      leftPane.style.background = 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)';
+      rightPane.style.background = 'linear-gradient(135deg, #111827 0%, #1f2937 100%)';
+
+      leftPane.innerHTML = `
+        <div class="split-pane-badge" style="background:${leftApp.bg};">${renderAppIconHTML(leftApp)}</div>
+        <div class="split-pane-title">${leftApp.name}</div>
+        <div class="split-pane-sub">แสดงผลเต็มพื้นที่ฝั่งซ้าย (${leftPct})</div>
+      `;
+      rightPane.innerHTML = `
+        <div class="split-pane-badge" style="background:${rightApp.bg};">${renderAppIconHTML(rightApp)}</div>
+        <div class="split-pane-title">${rightApp.name}</div>
+        <div class="split-pane-sub">แสดงผลเต็มพื้นที่ฝั่งขวา (${rightPct})</div>
+      `;
+    }
+
+    function exitFullSplitScreen() {
+      state.splitActive = false;
+      document.getElementById('fullSplitScreen').classList.remove('active');
+      document.getElementById('floatingMenu').classList.remove('open');
+    }
+
+    function swapSplitPanes() {
+      const tmp = state.splitLeft;
+      state.splitLeft = state.splitRight;
+      state.splitRight = tmp;
+      renderFullSplitPanes();
+      document.getElementById('floatingMenu').classList.remove('open');
+    }
+
+    function toggleSplitRatio() {
+      setSplitRatio(state.splitRatio === '50' ? '60' : '50');
+      document.getElementById('floatingMenu').classList.remove('open');
+    }
+
+    function openSplitPickerFromFloat() {
+      document.getElementById('floatingMenu').classList.remove('open');
+      openSplitPicker();
+    }
+
+    function initFloatingBall() {
+      const ball = document.getElementById('floatingBall');
+      const menu = document.getElementById('floatingMenu');
+      const container = document.getElementById('fullSplitScreen');
+      let dragging = false;
+      let moved = false;
+      let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+      ball.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        moved = false;
+        const rect = ball.getBoundingClientRect();
+        const cRect = container.getBoundingClientRect();
+        startX = e.clientX;
+        startY = e.clientY;
+        origLeft = rect.left - cRect.left;
+        origTop = rect.top - cRect.top;
+        ball.setPointerCapture(e.pointerId);
+      });
+
+      ball.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) moved = true;
+        const cRect = container.getBoundingClientRect();
+        const nx = Math.max(8, Math.min(cRect.width - 50, origLeft + dx));
+        const ny = Math.max(8, Math.min(cRect.height - 50, origTop + dy));
+        ball.style.left = `${nx}px`;
+        ball.style.top = `${ny}px`;
+        ball.style.right = 'auto';
+      });
+
+      ball.addEventListener('pointerup', () => {
+        if (!dragging) return;
+        dragging = false;
+        if (!moved) {
+          menu.classList.toggle('open');
+        }
+      });
+    }
+
+    /* =====================================================================
+       7. SETTINGS, THEME, NIGHT CLOCK & CUSTOM PHOTO
+       ===================================================================== */
+    function toggleSettings(force) {
+      const panel = document.getElementById('settingsPanel');
+      if (typeof force === 'boolean') {
+        panel.classList.toggle('open', force);
+      } else {
+        panel.classList.toggle('open');
+      }
+    }
+
+    function initSettingsUI() {
+      const swWrap = document.getElementById('accentSwatches');
+      swWrap.innerHTML = ACCENTS.map((hex) => `
+        <button class="swatch ${hex === state.accent ? 'active' : ''}"
+                style="background:${hex};"
+                onclick="setAccentColor('${hex}')"></button>
+      `).join('');
+    }
+
+    function setThemeMode(mode) {
+      state.theme = mode === 'light' ? 'light' : 'dark';
+      document.getElementById('screenViewport').setAttribute('data-theme', state.theme);
+      document.getElementById('themeDarkBtn').classList.toggle('active', state.theme === 'dark');
+      document.getElementById('themeLightBtn').classList.toggle('active', state.theme === 'light');
+    }
+    window.setThemeMode = setThemeMode;
+
+    function setCenterVisual(mode) {
+      state.centerVisual = mode;
+      document.getElementById('visMapBtn').classList.toggle('active', mode === 'map');
+      document.getElementById('visCleanBtn').classList.toggle('active', mode === 'clean');
+      document.getElementById('visPhotoBtn').classList.toggle('active', mode === 'photo');
+
+      document.getElementById('mapStage').classList.toggle('hidden', mode !== 'map');
+      document.getElementById('photoStage').classList.toggle('active', mode === 'photo');
+      document.getElementById('photoUploadSection').style.display = mode === 'photo' ? 'flex' : 'none';
+    }
+
+    function setAccentColor(hex) {
+      state.accent = hex;
+      document.documentElement.style.setProperty('--accent', hex);
+      document.documentElement.style.setProperty('--accent-glow', `${hex}3d`);
+      initSettingsUI();
+    }
+
+    function handlePhotoUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        document.getElementById('customCarImg').src = e.target.result;
+        setCenterVisual('photo');
+        showToast('อัปโหลดรูปรถเรียบร้อย');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function updatePhotoScale(val) {
+      document.getElementById('customCarImg').style.transform = `scale(${Number(val) / 100})`;
+    }
+
+    function openNightClock() {
+      document.getElementById('nightClockOverlay').classList.add('open');
+    }
+
+    function closeNightClock() {
+      document.getElementById('nightClockOverlay').classList.remove('open');
+    }
+
+    /* =====================================================================
+       8. LIVE MAP RENDERER (REAL CARTO/OSM TILES + OFFLINE GRID FALLBACK)
+       ===================================================================== */
+    let mapCanvas = null;
+    let mapCtx = null;
+    const tileCache = new Map();
+
+    function getMapTile(z, x, y, isLight) {
+      const style = isLight ? 'rastertiles/voyager' : 'dark_all';
+      const key = `${style}/${z}/${x}/${y}`;
+      if (tileCache.has(key)) return tileCache.get(key);
+      if (tileCache.size > 40) {
+        const firstKey = tileCache.keys().next().value;
+        tileCache.delete(firstKey);
+      }
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.loaded = false;
+      img.onload = () => { img.loaded = true; };
+      img.src = `https://a.basemaps.cartocdn.com/${style}/${z}/${x}/${y}@2x.png`;
+      tileCache.set(key, img);
+      return img;
+    }
+
+    function latLonToTileFloat(lat, lon, z) {
+      const n = Math.pow(2, z);
+      const x = ((lon + 180) / 360) * n;
+      const latRad = (lat * Math.PI) / 180;
+      const y = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n;
+      return { x, y };
+    }
+
+    function initLiveMap() {
+      mapCanvas = document.getElementById('liveMapCanvas');
+      if (!mapCanvas) return;
+      mapCtx = mapCanvas.getContext('2d');
+      resizeLiveMap();
+      window.addEventListener('resize', resizeLiveMap);
+    }
+
+    function resizeLiveMap() {
+      if (!mapCanvas) return;
+      const parent = mapCanvas.parentElement;
+      if (!parent) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = parent.clientWidth || 960;
+      const h = parent.clientHeight || 360;
+      mapCanvas.width = Math.round(w * dpr);
+      mapCanvas.height = Math.round(h * dpr);
+      if (mapCtx) mapCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawLiveMap(dt) {
+      if (!mapCtx || state.centerVisual !== 'map') return;
+      const w = mapCanvas.clientWidth || 960;
+      const h = mapCanvas.clientHeight || 360;
+
+      const rad = (state.heading * Math.PI) / 180;
+      if (!IS_ANDROID && state.speed > 0.5) {
+        const pxPerSec = state.speed * 1.45;
+        state.mapX += Math.sin(rad) * pxPerSec * dt;
+        state.mapY -= Math.cos(rad) * pxPerSec * dt;
+        const meters = (state.speed / 3.6) * dt;
+        state.lat += (Math.cos(rad) * meters) / 111320;
+        state.lon += (Math.sin(rad) * meters) / (111320 * Math.cos((state.lat * Math.PI) / 180));
+      }
+
+      const isLight = state.theme === 'light';
+      const pal = isLight
+        ? { bg: '#eef2f6', route: '#0284c7' }
+        : { bg: '#131b26', route: '#38bdf8' };
+
+      mapCtx.fillStyle = pal.bg;
+      mapCtx.fillRect(0, 0, w, h);
+
+      const zoom = 16;
+      const tf = latLonToTileFloat(state.lat, state.lon, zoom);
+      const baseTx = Math.floor(tf.x);
+      const baseTy = Math.floor(tf.y);
+      const fracX = (tf.x - baseTx) * 256;
+      const fracY = (tf.y - baseTy) * 256;
+
+      let tilesDrawn = 0;
+      mapCtx.save();
+      mapCtx.translate(w * 0.5, h * 0.46);
+      mapCtx.rotate(-rad);
+
+      for (let dx = -2; dx <= 2; dx++) {
+        for (let dy = -2; dy <= 2; dy++) {
+          const tileImg = getMapTile(zoom, baseTx + dx, baseTy + dy, isLight);
+          if (tileImg && tileImg.loaded) {
+            mapCtx.drawImage(tileImg, dx * 256 - fracX, dy * 256 - fracY, 256, 256);
+            tilesDrawn++;
+          }
+        }
+      }
+      mapCtx.restore();
+
+      // Offline Fallback Grid (shown briefly before Hotspot connects)
+      if (tilesDrawn === 0) {
+        mapCtx.save();
+        mapCtx.translate(w * 0.5, h * 0.46);
+        mapCtx.rotate(-rad);
+        mapCtx.strokeStyle = isLight ? 'rgba(15,23,42,0.08)' : 'rgba(255,255,255,0.07)';
+        mapCtx.lineWidth = 2;
+        const step = 64;
+        const ox = -(((state.mapX % step) + step) % step);
+        const oy = -(((state.mapY % step) + step) % step);
+        mapCtx.beginPath();
+        for (let gx = -6; gx <= 6; gx++) {
+          mapCtx.moveTo(ox + gx * step, -400);
+          mapCtx.lineTo(ox + gx * step, 400);
+          mapCtx.moveTo(-400, oy + gx * step);
+          mapCtx.lineTo(400, oy + gx * step);
+        }
+        mapCtx.stroke();
+        mapCtx.restore();
+      }
+
+      // Forward Guidance Line Ahead of Navigation Puck
+      mapCtx.save();
+      const grad = mapCtx.createLinearGradient(w * 0.5, h * 0.46, w * 0.5, h * 0.08);
+      grad.addColorStop(0, pal.route);
+      grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      mapCtx.strokeStyle = grad;
+      mapCtx.lineWidth = 6;
+      mapCtx.lineCap = 'round';
+      mapCtx.beginPath();
+      mapCtx.moveTo(w * 0.5, h * 0.46);
+      mapCtx.lineTo(w * 0.5, h * 0.14);
+      mapCtx.stroke();
+      mapCtx.restore();
+    }
+
+    /* =====================================================================
+       9. REAL WEATHER & PM 2.5 (OPEN-METEO FREE API + HOTSPOT CACHE)
+       ===================================================================== */
+    function translateWmoCode(code) {
+      if (code === 0) return 'ท้องฟ้าแจ่มใส';
+      if (code <= 2) return 'เมฆบางส่วน';
+      if (code === 3) return 'เมฆมาก';
+      if (code <= 48) return 'มีหมอก';
+      if (code <= 67) return 'ฝนตก';
+      if (code <= 82) return 'ฝนฟ้าคะนอง';
+      return 'พายุฝนฟ้าคะนอง';
+    }
+
+    function applyWeatherUI(data) {
+      if (!data) return;
+      if (typeof data.temp === 'number') {
+        document.getElementById('weatherTemp').textContent = `${Math.round(data.temp)}°`;
+      }
+      if (data.desc) {
+        document.getElementById('weatherDesc').textContent = data.desc;
+      }
+      if (typeof data.rain === 'number') {
+        document.getElementById('weatherRain').textContent = `${Math.round(data.rain)}%`;
+      }
+      if (typeof data.pm25 === 'number') {
+        const pm = Math.round(data.pm25);
+        document.getElementById('weatherPm25').textContent = pm;
+        const dot = document.getElementById('aqiDot');
+        const col = pm <= 25 ? '#22c55e' : pm <= 37 ? '#eab308' : pm <= 50 ? '#f97316' : '#ef4444';
+        dot.style.background = col;
+        dot.style.boxShadow = `0 0 8px ${col}`;
+      }
+    }
+
+    function loadCachedWeather() {
+      try {
+        const raw = localStorage.getItem('tank300_weather_cache_v1');
+        if (raw) applyWeatherUI(JSON.parse(raw));
+      } catch (e) {}
+    }
+
+    async function fetchRealWeatherAndAqi(lat, lon, force) {
+      const now = Date.now();
+      if (!force && now - state.lastWeatherFetch < 15 * 60 * 1000) return;
+      state.lastWeatherFetch = now;
+      try {
+        const wUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&hourly=precipitation_probability&forecast_days=1&timezone=auto`;
+        const aUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm2_5`;
+        const [wRes, aRes] = await Promise.all([fetch(wUrl), fetch(aUrl)]);
+        const wJson = await wRes.json();
+        const aJson = await aRes.json();
+
+        const hourIdx = new Date().getHours();
+        const rainProb = (wJson.hourly && wJson.hourly.precipitation_probability && wJson.hourly.precipitation_probability[hourIdx]) || 0;
+        const payload = {
+          temp: wJson.current ? wJson.current.temperature_2m : 29,
+          desc: wJson.current ? translateWmoCode(wJson.current.weather_code) : 'เมฆบางส่วน',
+          rain: rainProb,
+          pm25: aJson.current ? aJson.current.pm25 ?? aJson.current.pm2_5 : 16
+        };
+        applyWeatherUI(payload);
+        try {
+          localStorage.setItem('tank300_weather_cache_v1', JSON.stringify(payload));
+        } catch (e) {}
+      } catch (e) {
+        state.lastWeatherFetch = 0;
+      }
+    }
+
+    /* =====================================================================
+       10. ANDROID REAL GPS, BACK BUTTON & SIMULATOR CONTROLS
+       ===================================================================== */
+    window.onAndroidGpsUpdate = function (speedKmh, bearing, lat, lon) {
+      state.targetSpeed = Math.max(0, Number(speedKmh) || 0);
+      if (bearing >= 0) state.heading = Number(bearing);
+      if (lat && lon) {
+        state.lat = Number(lat);
+        state.lon = Number(lon);
+        fetchRealWeatherAndAqi(state.lat, state.lon, false);
+      }
+    };
+
+    window.handleAndroidBack = function () {
+      if (document.getElementById('nightClockOverlay').classList.contains('open')) return closeNightClock();
+      if (document.getElementById('settingsPanel').classList.contains('open')) return toggleSettings(false);
+      if (document.getElementById('slotPickerModal').classList.contains('open')) return closeSlotPicker();
+      if (document.getElementById('splitPickerModal').classList.contains('open')) return closeSplitPicker();
+      if (document.getElementById('appDrawerModal').classList.contains('open')) return closeAppDrawer();
+    };
+
+    function setSimSpeed(val) {
+      state.demoDrive = false;
+      document.getElementById('demoDriveBtn').classList.remove('active');
+      state.targetSpeed = Number(val);
+      document.getElementById('simSpeedLabel').textContent = `${val} km/h`;
+    }
+
+    function toggleDemoDrive() {
+      state.demoDrive = !state.demoDrive;
+      document.getElementById('demoDriveBtn').classList.toggle('active', state.demoDrive);
+      if (!state.demoDrive) {
+        state.targetSpeed = 0;
+        document.getElementById('speedSlider').value = 0;
+        document.getElementById('simSpeedLabel').textContent = '0 km/h';
+      }
+    }
+
+    function toggleTunnelSim() {
+      state.tunnelSim = !state.tunnelSim;
+      document.getElementById('tunnelBtn').classList.toggle('active', state.tunnelSim);
+      setThemeMode(state.tunnelSim ? 'dark' : 'light');
+      showToast(state.tunnelSim ? 'เข้าอุโมงค์ · สลับโหมดมืดอัตโนมัติ' : 'พ้นอุโมงค์ · สลับโหมดสว่างอัตโนมัติ');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toastMsg');
+      el.textContent = msg;
+      el.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    /* =====================================================================
+       11. ANIMATION LOOP & BOOTSTRAP
+       ===================================================================== */
+    let lastFrame = performance.now();
+    let demoPhase = 0;
+
+    function animate(now) {
+      const dt = Math.min((now - lastFrame) / 1000, 0.1);
+      lastFrame = now;
+
+      if (state.demoDrive && !IS_ANDROID) {
+        demoPhase += dt * 0.45;
+        state.targetSpeed = 65 + Math.sin(demoPhase) * 32;
+        state.heading = (state.heading + Math.sin(demoPhase * 0.7) * 14 * dt + 360) % 360;
+        document.getElementById('speedSlider').value = Math.round(state.targetSpeed);
+        document.getElementById('simSpeedLabel').textContent = `${Math.round(state.targetSpeed)} km/h`;
+      }
+
+      state.speed += (state.targetSpeed - state.speed) * Math.min(1, dt * 6);
+      const dispSpeed = Math.round(state.speed);
+      document.getElementById('speedValue').textContent = dispSpeed;
+      document.getElementById('nightClockSpeed').textContent = `${dispSpeed} km/h · แตะเพื่อปลุกหน้าจอ`;
+
+      if (state.speed > 1) {
+        state.tripDist += (state.speed / 3600) * dt;
+        document.getElementById('tripDistVal').textContent = state.tripDist.toFixed(1);
+      }
+
+      updateCompass(state.heading);
+      drawLiveMap(dt);
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (IS_ANDROID) {
+        document.body.classList.add('android-mode');
+        loadAndroidApps();
+      }
+      loadCachedWeather();
+      fetchRealWeatherAndAqi(state.lat, state.lon, true);
+      window.addEventListener('online', () => fetchRealWeatherAndAqi(state.lat, state.lon, true));
+
+      initCompass();
+      initLiveMap();
+      renderDockShortcuts();
+      renderMedia();
+      initSplitSelectors();
+      initSettingsUI();
+      initFloatingBall();
+      setCenterVisual('map');
+      updateClock();
+      setInterval(updateClock, 1000);
+      requestAnimationFrame(animate);
+    });
+  </script>
+</body>
+</html>
