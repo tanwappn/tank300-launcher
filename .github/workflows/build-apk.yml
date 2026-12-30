@@ -1,4 +1,4 @@
-name: Build Tank 300 Home APK (V3.3.0)
+name: Build Tank 300 Home APK (V3.3.1)
 
 on:
   workflow_dispatch:
@@ -85,8 +85,8 @@ jobs:
                   applicationId "com.tank300.launcher"
                   minSdk 26
                   targetSdk 34
-                  versionCode 7
-                  versionName "3.3.0"
+                  versionCode 8
+                  versionName "3.3.1"
               }
 
               buildTypes {
@@ -114,10 +114,10 @@ jobs:
       - name: Build Debug APK
         run: |
           gradle assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk "app/build/outputs/apk/debug/Tank300 Home V.3.3.0.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "app/build/outputs/apk/debug/Tank300 Home V.3.3.1.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Tank300-Home-V3.3.0
-          path: "app/build/outputs/apk/debug/Tank300 Home V.3.3.0.apk"
+          name: Tank300-Home-V3.3.1
+          path: "app/build/outputs/apk/debug/Tank300 Home V.3.3.1.apk"
