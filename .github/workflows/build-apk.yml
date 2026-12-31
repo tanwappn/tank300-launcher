@@ -3,8 +3,7 @@ name: Build Tank300 Home APK
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [ main, master ]
 
 jobs:
   build:
@@ -20,7 +19,7 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Set up Gradle
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
@@ -29,6 +28,12 @@ jobs:
         run: |
           mkdir -p app/src/main/java/com/tank300/launcher
           mkdir -p app/src/main/assets
+
+          cat << 'EOF' > gradle.properties
+          android.useAndroidX=true
+          android.enableJetifier=true
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          EOF
 
           cat << 'EOF' > settings.gradle
           pluginManagement {
@@ -75,6 +80,9 @@ jobs:
               }
 
               buildTypes {
+                  debug {
+                      minifyEnabled false
+                  }
                   release {
                       minifyEnabled false
                   }
@@ -102,12 +110,6 @@ jobs:
           if [ -f "tank300_launcher.html" ]; then
             cp tank300_launcher.html app/src/main/assets/tank300_launcher.html
           fi
-          if [ -f "tank300_rear.png" ]; then
-            cp tank300_rear.png app/src/main/assets/tank300_rear.png
-          fi
-          if [ -f "tank300_rear_left.png" ]; then
-            cp tank300_rear_left.png app/src/main/assets/tank300_rear_left.png
-          fi
           if [ -f "AndroidManifest.xml" ]; then
             cp AndroidManifest.xml app/src/main/AndroidManifest.xml
           fi
@@ -115,7 +117,7 @@ jobs:
       - name: Build Debug APK
         run: gradle assembleDebug --stacktrace
 
-      - name: Rename and Upload APK Artifact
+      - name: Upload Tank300 Home APK
         uses: actions/upload-artifact@v4
         with:
           name: Tank300-Home-V3.4.0
